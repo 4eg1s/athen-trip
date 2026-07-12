@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Athen Riviera — Euer Reiseguide 15.–23. Juli</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+  :root{
+    --ink:#182524;
+    --ink-soft:#3c4a48;
+    --marble:#EDE8DC;
+    --marble-dim:#E2DCCC;
+    --paper:#F7F4EB;
+    --aegean:#1F5266;
+    --aegean-deep:#123544;
+    --terracotta:#B34B2E;
+    --terracotta-soft:#c96a4c;
+    --olive:#707C48;
+    --gold:#BE9A50;
+    --line: rgba(24,37,36,0.14);
+    --shadow: 0 12px 30px rgba(18,53,68,0.14);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--marble);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  .bg-texture{
+    position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(31,82,102,0.05), transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(179,75,46,0.05), transparent 45%);
+  }
+  h1,h2,h3,.display{
+    font-family:'Fraunces', serif;
+    letter-spacing:-0.01em;
+    color:var(--ink);
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    text-transform:uppercase;
+    letter-spacing:0.12em;
+    font-size:11px;
+    color:var(--aegean);
+    font-weight:500;
+  }
+  a{color:inherit;}
+
+  /* ---------- Header ---------- */
+  header.top{
+    padding:28px 20px 18px;
+    max-width:1100px;
+    margin:0 auto;
+  }
+  .trip-title{
+    font-size:clamp(28px,6vw,44px);
+    font-weight:600;
+    line-height:1.05;
+    margin:6px 0 4px;
+  }
+  .trip-sub{
+    color:var(--ink-soft);
+    font-size:15px;
+    margin:0 0 18px;
+  }
+  nav.tabs{
+    display:flex; gap:8px; flex-wrap:wrap;
+  }
+  nav.tabs button{
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:14px;
+    padding:10px 18px;
+    border-radius:100px;
+    border:1px solid var(--line);
+    background:var(--paper);
+    color:var(--ink-soft);
+    cursor:pointer;
+    transition:all .2s ease;
+  }
+  nav.tabs button.active{
+    background:var(--ink);
+    color:var(--marble);
+    border-color:var(--ink);
+  }
+  nav.tabs button:hover:not(.active){
+    border-color:var(--aegean);
+    color:var(--aegean);
+  }
+
+  main{max-width:1100px; margin:0 auto; padding:10px 20px 80px;}
+
+  /* ---------- Category grid ---------- */
+  .cat-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(230px,1fr));
+    gap:14px;
+    margin-top:18px;
+  }
+  .cat-tile{
+    position:relative;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:22px 20px 20px;
+    cursor:pointer;
+    transition:transform .18s ease, box-shadow .18s ease;
+    overflow:hidden;
+  }
+  .cat-tile::before{
+    content:"";
+    position:absolute; left:0; top:0; bottom:0; width:4px;
+    background:var(--tile-color, var(--aegean));
+  }
+  .cat-tile:hover{ transform:translateY(-3px); box-shadow:var(--shadow); }
+  .cat-num{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    letter-spacing:.08em;
+  }
+  .cat-name{
+    font-size:20px;
+    font-weight:600;
+    margin:8px 0 6px;
+    line-height:1.15;
+  }
+  .cat-count{
+    font-size:13px;
+    color:var(--ink-soft);
+  }
+
+  /* ---------- Entry list ---------- */
+  .cat-header{
+    display:flex; align-items:baseline; gap:14px; flex-wrap:wrap;
+    margin:18px 0 6px;
+    border-bottom:2px solid var(--ink);
+    padding-bottom:14px;
+  }
+  .back-btn{
+    background:none;border:none;cursor:pointer;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    color:var(--aegean);
+    padding:0; margin-bottom:14px;
+    display:inline-flex; align-items:center; gap:6px;
+  }
+  .back-btn:hover{color:var(--terracotta);}
+  .cat-header h2{font-size:clamp(24px,4vw,34px); margin:0;}
+  .cat-desc{color:var(--ink-soft); font-size:14px; margin:6px 0 20px; max-width:640px;}
+
+  .entry-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(260px,1fr));
+    gap:16px;
+  }
+  .entry-card{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:4px;
+    overflow:hidden;
+    cursor:pointer;
+    transition:transform .16s ease, box-shadow .16s ease;
+    display:flex; flex-direction:column;
+  }
+  .entry-card:hover{ transform:translateY(-2px); box-shadow:var(--shadow); }
+  .entry-media{
+    width:100%; aspect-ratio:4/3;
+    background:var(--marble-dim);
+    position:relative;
+    overflow:hidden;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .entry-media img{
+    width:100%; height:100%; object-fit:cover; display:block;
+  }
+  .entry-media .icon-fallback{
+    font-size:34px;
+    color:var(--aegean);
+    opacity:0.55;
+  }
+  .entry-body{padding:14px 16px 16px;}
+  .entry-name{font-size:16.5px; font-weight:600; margin:0 0 6px; line-height:1.2;}
+  .entry-blurb{font-size:13px; color:var(--ink-soft); margin:0 0 10px; line-height:1.4;}
+  .entry-meta{display:flex; flex-wrap:wrap; gap:6px;}
+  .pill{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    padding:3px 9px;
+    border-radius:100px;
+    background:var(--marble-dim);
+    color:var(--ink-soft);
+    white-space:nowrap;
+  }
+  .pill.price{background:rgba(190,154,80,0.18); color:#7a6428;}
+  .pill.dist{background:rgba(31,82,102,0.12); color:var(--aegean-deep);}
+
+  /* ---------- Modal ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(18,25,24,0.6);
+    display:none; align-items:flex-end; justify-content:center;
+    z-index:100; backdrop-filter:blur(2px);
+  }
+  .modal-overlay.open{display:flex;}
+  @media(min-width:640px){ .modal-overlay{align-items:center;} }
+  .modal{
+    background:var(--paper);
+    width:100%; max-width:560px;
+    max-height:88vh; overflow-y:auto;
+    border-radius:14px 14px 0 0;
+    animation:slideUp .25s ease;
+  }
+  @media(min-width:640px){ .modal{border-radius:14px;} }
+  @keyframes slideUp{ from{transform:translateY(24px); opacity:0;} to{transform:translateY(0); opacity:1;} }
+  .modal-media{width:100%; aspect-ratio:16/10; background:var(--marble-dim); display:flex; align-items:center; justify-content:center;}
+  .modal-media img{width:100%;height:100%;object-fit:cover;}
+  .modal-media .icon-fallback{font-size:52px; color:var(--aegean); opacity:.5;}
+  .modal-content{padding:22px 24px 28px;}
+  .modal-close{
+    position:sticky; top:10px; float:right; margin:10px 10px 0 0;
+    width:32px;height:32px;border-radius:50%;
+    background:rgba(24,37,36,0.75); color:#fff; border:none;
+    cursor:pointer; font-size:16px; z-index:5;
+  }
+  .modal-eyebrow{margin-bottom:6px;}
+  .modal h3{font-size:24px; margin:0 0 10px;}
+  .modal p.desc{font-size:14.5px; line-height:1.55; color:var(--ink-soft); margin:0 0 16px;}
+  .modal-facts{display:flex; flex-direction:column; gap:8px; margin-bottom:4px;}
+  .fact-row{display:flex; gap:10px; font-size:13.5px; align-items:baseline;}
+  .fact-label{font-family:'IBM Plex Mono',monospace; font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--aegean); min-width:88px;}
+
+  /* ---------- Wheel view ---------- */
+  .wheel-wrap{
+    display:flex; flex-direction:column; align-items:center;
+    padding:20px 0 10px;
+  }
+  .wheel-intro{text-align:center; max-width:480px; margin:0 auto 26px;}
+  .wheel-intro p{color:var(--ink-soft); font-size:14.5px;}
+  .wheel-stage{
+    position:relative;
+    width:min(320px,80vw); height:min(320px,80vw);
+    margin-bottom:26px;
+  }
+  .wheel-pointer{
+    position:absolute; top:-14px; left:50%; transform:translateX(-50%);
+    width:0;height:0;
+    border-left:14px solid transparent;
+    border-right:14px solid transparent;
+    border-top:22px solid var(--terracotta);
+    z-index:5;
+    filter:drop-shadow(0 2px 3px rgba(0,0,0,0.25));
+  }
+  #wheel-svg{
+    width:100%; height:100%;
+    border-radius:50%;
+    box-shadow:0 18px 40px rgba(18,53,68,0.35), inset 0 0 0 6px var(--paper), inset 0 0 0 9px var(--gold);
+    transition:transform 4.5s cubic-bezier(.17,.67,.16,1);
+    background:var(--ink);
+  }
+  .wheel-center-btn{
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    width:78px;height:78px;border-radius:50%;
+    background:var(--terracotta); color:#fff; border:4px solid var(--paper);
+    font-family:'Fraunces',serif; font-weight:600; font-size:14px;
+    cursor:pointer; box-shadow:0 6px 16px rgba(179,75,46,0.5);
+    z-index:6;
+    transition:transform .12s ease;
+  }
+  .wheel-center-btn:active{transform:translate(-50%,-50%) scale(0.94);}
+  .wheel-center-btn:disabled{opacity:0.6; cursor:default;}
+
+  .sync-status{
+    font-family:'IBM Plex Mono',monospace; font-size:12px; align-self:center;
+    color:var(--ink-soft);
+  }
+  .sync-status.on{ color:var(--olive); font-weight:600; }
+  .sync-status.off{ color:var(--terracotta); }
+
+  .util-row{
+    display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;
+  }
+  .util-btn{
+    font-family:'IBM Plex Mono',monospace; font-size:12px; font-weight:500;
+    padding:7px 13px; border-radius:100px;
+    border:1px solid var(--line); background:transparent; color:var(--ink-soft);
+    cursor:pointer;
+  }
+  .util-btn:hover{ border-color:var(--aegean); color:var(--aegean); }
+  .util-btn.subtle{ opacity:0.7; }
+  .util-btn.subtle:hover{ border-color:var(--terracotta); color:var(--terracotta); opacity:1; }
+  .storage-hint{
+    font-size:11.5px; color:var(--ink-soft); margin:8px 0 0; max-width:520px; line-height:1.5;
+  }
+  .storage-hint.warn{ color:var(--terracotta); font-weight:600; }
+
+  /* ---------- Add / remove controls ---------- */
+  .add-btn{
+    font-family:'Inter',sans-serif; font-weight:600; font-size:13.5px;
+    padding:9px 16px; border-radius:100px;
+    border:1.5px dashed var(--aegean); background:transparent; color:var(--aegean);
+    cursor:pointer; transition:all .15s ease;
+  }
+  .add-btn:hover{ background:var(--aegean); color:#fff; border-style:solid; }
+  .tile-remove{
+    position:absolute; top:10px; right:10px;
+    width:24px;height:24px;border-radius:50%;
+    border:none; background:rgba(24,37,36,0.12); color:var(--ink-soft);
+    cursor:pointer; font-size:12px; line-height:1;
+  }
+  .tile-remove:hover{ background:var(--terracotta); color:#fff; }
+  .entry-card{ position:relative; }
+  .card-remove{
+    position:absolute; top:8px; right:8px; z-index:2;
+    width:26px;height:26px;border-radius:50%;
+    border:none; background:rgba(24,37,36,0.55); color:#fff;
+    cursor:pointer; font-size:12px; line-height:1;
+    opacity:0; transition:opacity .15s ease;
+  }
+  .entry-card:hover .card-remove{ opacity:1; }
+  @media (hover:none){ .card-remove{ opacity:1; } }
+  .card-remove:hover{ background:var(--terracotta); }
+
+  .entry-form{ display:flex; flex-direction:column; gap:14px; margin-top:6px; }
+  .entry-form label{
+    display:flex; flex-direction:column; gap:6px;
+    font-size:12.5px; font-weight:600; color:var(--ink-soft);
+  }
+  .entry-form input[type="text"],
+  .entry-form input[type="url"],
+  .entry-form select,
+  .entry-form textarea{
+    font-family:'Inter',sans-serif; font-size:14.5px; color:var(--ink);
+    padding:10px 12px; border-radius:8px; border:1px solid var(--line);
+    background:var(--marble); resize:vertical;
+  }
+  .entry-form input:focus, .entry-form select:focus, .entry-form textarea:focus{
+    outline:2px solid var(--aegean); outline-offset:1px;
+  }
+  .form-submit{
+    margin-top:6px; align-self:flex-start;
+    font-family:'Inter',sans-serif; font-weight:700; font-size:14.5px;
+    padding:11px 22px; border-radius:100px; border:none;
+    background:var(--terracotta); color:#fff; cursor:pointer;
+  }
+  .form-submit:hover{ background:var(--terracotta-soft); }
+  .swatch-row{ display:flex; gap:8px; flex-wrap:wrap; }
+  .swatch-label{ cursor:pointer; }
+  .swatch{
+    display:block; width:26px; height:26px; border-radius:50%;
+    border:2px solid transparent;
+  }
+  .swatch.picked{ border-color:var(--ink); }
+
+  footer.credits{
+    max-width:1100px; margin:40px auto 0; padding:16px 20px 40px;
+    font-size:11.5px; color:var(--ink-soft); line-height:1.6;
+    border-top:1px solid var(--line);
+  }
+
+  /* small icon glyphs used in place of photos (css only, no external assets) */
+  .glyph{display:inline-block;}
+
+  @media(max-width:480px){
+    .modal-content{padding:18px 18px 24px;}
+  }
+</style>
+</head>
+<body>
+<div class="bg-texture"></div>
+
+<header class="top">
+  <div class="eyebrow">Athen · Riviera · 15.–23. Juli</div>
+  <h1 class="trip-title">Euer Athen,<br>von Kalamaki aus.</h1>
+  <p class="trip-sub">Kuratierter Guide für Strand, Geschichte, Essen &amp; Musik — mit echten Fotos, Entfernung ab Kalamaki Beach und Preisen.</p>
+  <nav class="tabs" id="main-tabs">
+    <button data-view="home" class="active">Kategorien</button>
+    <button data-view="wheel">🎡 Glücksrad</button>
+  </nav>
+  <div class="util-row">
+    <button class="util-btn" id="sync-setup-btn">🔗 Sync einrichten</button>
+    <span class="sync-status" id="sync-status">○ nicht verbunden</span>
+  </div>
+  <div class="util-row">
+    <button class="util-btn" id="export-btn">💾 Sichern</button>
+    <button class="util-btn" id="import-btn">📂 Laden</button>
+    <input type="file" id="import-file" accept="application/json" style="display:none">
+    <button class="util-btn subtle" id="reset-btn">↺ Zurücksetzen</button>
+  </div>
+  <p class="storage-hint" id="storage-hint"></p>
+</header>
+
+<main id="main-content"></main>
+
+<footer class="credits">
+  Preise &amp; Öffnungszeiten Stand der Recherche (2026) — bitte vor Ort/online gegenkontrollieren, besonders bei Museums- und Fährpreisen.
+  Fotos: Wikimedia Commons (gemeinfrei / CC-lizenziert) für dokumentierte Sehenswürdigkeiten; kleinere lokale Restaurants, Bars und Beachclubs sind bewusst mit einem Symbol statt einem unpassenden Fremdfoto dargestellt.
+</footer>
+
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal" id="modal">
+    <button class="modal-close" id="modal-close">✕</button>
+    <div class="modal-media" id="modal-media"></div>
+    <div class="modal-content" id="modal-content"></div>
+  </div>
+</div>
+
+<script>
+// ---------------------------------------------------------------
+// Athen Riviera Guide — Datenbasis (erweitert)
+// Bilder: direkte upload.wikimedia.org Links (gemeinfrei/CC) fuer
+// grosse, dokumentierte Wahrzeichen. Kleinere lokale Betriebe ohne
+// Foto -> Icon-Kachel statt Fremdbild.
+// ---------------------------------------------------------------
+
+const BUILTIN_CATEGORIES = [
+  { key:"beach",    name:"Strände & Wasser",            icon:"🌊", color:"#1F5266", desc:"Von Kalamaki bis Vouliagmeni — Sandstrände, Beachclubs, Wassersport und die schönsten Sonnenuntergänge der Riviera.", builtin:true },
+  { key:"antike",   name:"Antike Stätten & Ruinen",      icon:"🏛️", color:"#B34B2E", desc:"Akropolis und weit mehr — Athens antikes Erbe in Tempeln, Agoren und Hügeln.", builtin:true },
+  { key:"museum",   name:"Museen",                       icon:"🖼️", color:"#BE9A50", desc:"Von Weltklasse-Sammlungen bis zu kleinen Spezialmuseen.", builtin:true },
+  { key:"viertel",  name:"Stadtviertel & Spaziergänge",   icon:"🧭", color:"#707C48", desc:"Athens Charakterviertel — jedes mit eigenem Rhythmus und Look.", builtin:true },
+  { key:"ausflug",  name:"Tagesausflüge (ÖPNV)",         icon:"⛵", color:"#123544", desc:"Inseln, Tempel und Bergorakel — alle mit Bus, Zug oder Fähre erreichbar.", builtin:true },
+  { key:"essen",    name:"Restaurants & Food",            icon:"🍽️", color:"#c96a4c", desc:"Von Souvlaki für 3,50 € bis Fine Dining — inkl. vegan/vegetarisch.", builtin:true },
+  { key:"nightlife",name:"Nightlife & Bars",              icon:"🎸", color:"#182524", desc:"Alternative Rock, Hip-Hop und die besten Rooftop-Bars der Stadt.", builtin:true },
+  { key:"geheim",   name:"Geheimtipps & Besonderes",      icon:"✨", color:"#BE9A50", desc:"Kostenlose Aussichten, Märkte und Athener Eigenheiten abseits der Reiseführer.", builtin:true },
+  { key:"event",    name:"Events & Festivals im Juli",    icon:"🎤", color:"#B34B2E", desc:"Was speziell in eurem Zeitraum (15.–23. Juli 2026) läuft.", builtin:true },
+];
+
+// Direkte, redirect-freie Wikimedia-Bild-URLs (upload.wikimedia.org)
+const IMG = {
+  parthenon: "https://upload.wikimedia.org/wikipedia/commons/d/da/The_Parthenon_in_Athens.jpg",
+  agora: "https://upload.wikimedia.org/wikipedia/commons/c/ca/Ancient_Agora_in_Athens.jpg",
+  kerameikos: "https://upload.wikimedia.org/wikipedia/commons/0/05/Athens_Kerameikos_1.jpg",
+  sounio: "https://upload.wikimedia.org/wikipedia/commons/e/e5/Cape_Sounion_and_temple_of_Poseidon.jpg",
+  lykavittos: "https://upload.wikimedia.org/wikipedia/commons/1/17/Likavitos_Hill.jpg",
+  delphi: "https://upload.wikimedia.org/wikipedia/commons/9/93/View_of_Delphi.jpg",
+  areopag: "https://upload.wikimedia.org/wikipedia/commons/1/1e/View_of_the_Areopagus_from_Apostolou_Pavlou_pedestrian_street.jpg",
+};
+
+let idCounter = 0;
+function E(cat, name, blurb, loc, dist, price, img){
+  idCounter++;
+  return { id:"b"+idCounter, cat, name, blurb, loc, dist, price, img: img||null };
+}
+
+const BUILTIN_ENTRIES = [
+
+// ================= 1. STRÄNDE & WASSER =================
+E("beach","Kalamaki Beach","Euer Hausstrand — gratis, sandig, direkt an der Tram. Flacher Einstieg, kann an Wochenenden voll werden.","Alimos","0 km","Kostenlos"),
+E("beach","Akti tou Iliou (Alimos)","Organisierter Strand mit Liegen, Wassersport und der Macaw Beach Bar direkt am Sand.","Alimos","~1 km","6–8 € Eintritt"),
+E("beach","Alimos Beach (Akti)","Organisierter Strand mit Beachvolleyball, Liege ca. 2 € extra.","Alimos","~1,5 km","6 € werktags / 8 € Wochenende"),
+E("beach","DOT Vibes / Athines by the Sea","Trio schicker Strandbars in Voula, boho-chic.","Voula","~6 km","Liegen-Set 40–70 €"),
+E("beach","Bloom Project (Voula)","Boho-Chic-Beachbar, Teil von Athines by the Sea.","Voula","~6 km","Set ~40–60 €"),
+E("beach","Kavouri Beach","Teils freie, teils organisierte Buchten mit Pinien bis zum Wasser — einer der schönsten Sonnenuntergänge.","Kavouri","~7 km","Kostenlos (freie Abschnitte)"),
+E("beach","Apollon Beach (Kavouri)","Entspannter Strand vor dem Divani Apollon Palace.","Kavouri","~7 km","Moderat"),
+E("beach","Astir Beach Vouliagmeni","Luxus-Ikone direkt neben dem antiken Apollon-Zoster-Tempel.","Vouliagmeni","~9 km","Hoch, teils 100–300 € pro Set"),
+E("beach","Vouliagmeni-See","Warmer Thermalsee unter Kalksteinklippen, ganzjährig ~24 °C. Einzigartiger Fotospot.","Vouliagmeni","~9 km","15–20 €", IMG.parthenon===null?null:null),
+E("beach","Limanakia (Vouliagmeni/Varkiza)","Wilde Felsbuchten, bei jungen Athenern beliebt. Klippenspringen, Lefteris' Kantine auf dem Fels.","zw. Vouliagmeni & Varkiza","~10 km","Kostenlos"),
+E("beach","Glyfada Beach","Blue-Flag-Strand mit breiter Promenade, Cafés und Shopping dahinter.","Glyfada","~4 km","5–10 € Liege"),
+E("beach","Asteras Beach (Glyfada)","Privater Strand mit Musik und Essen direkt am Wasser.","Glyfada","~4 km","Moderat–gehoben"),
+E("beach","Balux / The House Project","Beachclub mit Pool (gegen Gebühr), Bar und Essen.","Glyfada","~4 km","Eintritt + Konsum"),
+E("beach","Varkiza Beach","Breiter Sandstrand mit großem Wassersportzentrum (Yabanaki).","Varkiza","~13 km","Eintritt moderat"),
+E("beach","Flisvos Beach","Stadtnaher, entspannter Strand ohne laute Musik.","Palaio Faliro","~2 km","Gratis/gering"),
+E("beach","Althea Beach","Ruhiger Sandstrand ca. 30 km südlich, kristallklar, gut zum Schnorcheln.","südliche Attika","~30 km","Kostenlos"),
+E("beach","Grand Resort Lagonissi","Nobler Strandresort, Liegen-Set ~40 €/2 Pers. inkl. Wasser.","Lagonissi","~25 km","~40 € Set"),
+E("beach","Ever Eden Beach Resort (Anavyssos)","Bar, Restaurant, Wassersport & Aquapark.","Anavyssos","~35 km","~48 € Set Wochenende"),
+E("beach","Sounio Beach","Dramatische Kulisse direkt unter dem Poseidon-Tempel.","Kap Sounion","~65 km","Moderat"),
+E("beach","Schinias","5 km Feinsand, türkis, flach — beliebt bei Athenern fürs Wochenende.","Marathon-Küste","~40 km","Kostenlos"),
+E("beach","Wassersport-Club Vouliagmeni","Jetski, Wasserski, Wakeboard, Seabob und Jetsurf.","Vouliagmeni","~9 km","ab ~20 € je Aktivität"),
+E("beach","Kajak- & SUP-Verleih Vouliagmeni/Varkiza","Halbtags-Verleih für Kajak, SUP und Windsurf.","Vouliagmeni/Varkiza","~9–13 km","ab 20–30 €/Std."),
+E("beach","Tauchen Limanakia (Teufelsbrunnen)","Unterwasserhöhle in der zweiten Bucht, ~11 m Tiefe.","Limanakia","~10 km","Tauchschule ab ~50 €"),
+E("beach","Bolivar Beach Bar","Partystrand mit DJs unter der Woche, Liegen inklusive Eintritt.","Alimos","~1,5 km","6 € werktags / 15 € Wochenende"),
+E("beach","Bikini Beach Bar","Gratis Eintritt, Latin/Reggaeton-Partys, Live-Konzerte.","Alimos","~1,5 km","Kostenlos"),
+E("beach","Lohan Seaside","Beach-Club von Lindsay Lohan — Bar, Restaurant, Nachtclub.","Alimos","~1,5 km","Gehoben"),
+E("beach","Krabo by the Sea","Trendiger kleiner Beachclub mit Mykonos-Vibe.","Vouliagmeni","~9 km","Gehoben, Reservierung nötig"),
+E("beach","91 Athens Riviera","Neuer exklusiver Members-Club-Stil, Couples-Cabanas.","Vouliagmeni","~9 km","ab ~315 € Cabana"),
+
+// ================= 2. ANTIKE STÄTTEN =================
+E("antike","Akropolis & Parthenon","Das Wahrzeichen schlechthin. Online-Zeitfenster-Ticket sichern, früh morgens kommen.","Zentrum, Plaka","~9 km","30 € (ermäßigt 15 €)", IMG.parthenon),
+E("antike","Antike Agora","Herz des klassischen Athen mit gut erhaltenem Hephaistos-Tempel und rekonstruierter Stoa des Attalos.","Thissio/Monastiraki","~9 km","10 € (ermäßigt 5 €)", IMG.agora),
+E("antike","Kerameikos","Antiker Friedhof im Grünen — ruhig, kaum Touristen, inkl. kleinem Museum.","nahe Gazi","~9,5 km","8 € (ermäßigt 4 €)", IMG.kerameikos),
+E("antike","Römische Agora & Turm der Winde","Gut erhaltener Windturm aus dem 1. Jh. v. Chr.","Plaka","~9 km","8 € (ermäßigt 4 €)"),
+E("antike","Hadriansbibliothek","Prächtige römische Bibliothek mit Säulenhof.","nahe Monastiraki","~9 km","6 € (ermäßigt 3 €)"),
+E("antike","Tempel des Olympischen Zeus","Der größte antike Tempel Griechenlands — 15 gewaltige Säulen.","nahe Syntagma","~9 km","~8–20 € (Tarif variiert)"),
+E("antike","Hadrianstor","Marmorbogen von 131 n. Chr., kostenlos von außen zu sehen.","nahe Olympieion","~9 km","Kostenlos"),
+E("antike","Panathinaiko-Stadion (Kallimarmaro)","Komplett aus weißem Marmor, erste moderne Olympische Spiele 1896.","Pangrati","~10 km","12 € inkl. Audioguide"),
+E("antike","Philopappos-Hügel","Bester kostenloser Akropolis-Blick, besonders zum Sonnenuntergang.","gegenüber Akropolis","~9 km","Kostenlos"),
+E("antike","Pnyx","Wiege der Demokratie — Versammlungsort der Athener Volksversammlung.","nahe Philopappos","~9 km","Kostenlos"),
+E("antike","Areopag","Felsiger Hügel am Akropolis-Eingang mit freiem Sonnenuntergangsblick.","Fuß der Akropolis","~9 km","Kostenlos", IMG.areopag),
+E("antike","Lykavittos-Hügel","Höchster Punkt Athens — 360°-Blick bis zum Meer.","Kolonaki","~11 km","Kostenlos / ~12–13 € Bahn", IMG.lykavittos),
+E("antike","Aristoteles' Lykeion","Kleine, ruhige Ausgrabungsstätte des antiken Gymnasiums.","nahe Syntagma","~9,5 km","Günstiges Einzelticket"),
+E("antike","Apollon-Zoster-Tempel","Ruinen direkt hinter dem Astir Beach.","Vouliagmeni","~9 km","Kostenlos"),
+E("antike","Choragisches Monument des Lysikrates","Gut erhaltenes Denkmal von 334 v. Chr. mitten in Plaka.","Plaka","~9 km","Kostenlos"),
+E("antike","Kapnikarea-Kirche","Byzantinische Kirche mitten auf der Einkaufsstraße Ermou.","Ermou-Straße","~9 km","Kostenlos"),
+E("antike","Theater des Dionysos","Ältestes Theater der Welt, am Südhang der Akropolis (im Akropolis-Ticket enthalten).","Südhang Akropolis","~9 km","Im Akropolis-Ticket"),
+E("antike","Odeon des Herodes Atticus","Römisches Amphitheater, von außen sichtbar, Zutritt nur mit Festival-Ticket.","Südhang Akropolis","~9 km","Nur mit Konzertticket"),
+
+// ================= 3. MUSEEN =================
+E("museum","Akropolis-Museum","Modernes Glas-Museum — Original-Karyatiden, Glasboden über Ausgrabungen.","Makrygianni","~9 km","15–20 €"),
+E("museum","Nationales Archäologisches Museum","Antikythera-Mechanismus, Mykene-Goldmasken, Kykladenfiguren.","Exarchia/Patission","~10 km","20 € (ab 1.1.2026)"),
+E("museum","Benaki-Museum für Griechische Kultur","Prähistorie bis 20. Jh., El-Greco-Gemälde, Byrons Schreibtisch.","Kolonaki","~11 km","~12 €"),
+E("museum","Museum für Kykladische Kunst","Elegante Villa mit den berühmten minimalistischen Marmorfiguren.","Kolonaki","~11 km","~7 €"),
+E("museum","Byzantinisches und Christliches Museum","Ikonen, Fresken und Mosaike vom 3. bis 20. Jahrhundert.","Vas. Sofias, Kolonaki","~11 km","~8 €"),
+E("museum","Benaki-Museum für Islamische Kunst","7.–19. Jahrhundert islamische Kunst in schönem Gebäude.","Kerameikos","~9,5 km","~9 €"),
+E("museum","Kriegsmuseum","Militärgeschichte von der Antike bis heute.","Kolonaki","~11 km","~6 €"),
+E("museum","Numismatisches Museum (Iliou Melathron)","Münzsammlung im ehemaligen Wohnhaus von Heinrich Schliemann.","Panepistimiou","~9,5 km","~6 €"),
+E("museum","Museum für Illusionen","Interaktiv und verspielt — gute Abwechslung.","Plaka","~9 km","~15 €"),
+E("museum","Herakleidon-Museum","Kunst & Wissenschaft im Dialog.","Thissio","~9 km","~7 €"),
+E("museum","Nationalgalerie (Ethniki Pinakothiki)","Neu renoviert, griechische Malerei vom 14. Jh. bis heute.","nahe Hilton","~11 km","~10 €"),
+E("museum","Goulandris-Museum für Zeitgenössische Kunst","Van Gogh, Picasso, Cézanne.","Pangrati","~10,5 km","~10 €"),
+E("museum","Kanellopoulos-Museum","Privatsammlung, Antike bis Neuzeit, in Plaka.","Plaka","~9 km","~5 €"),
+E("museum","Jüdisches Museum Griechenlands","Kompakte, bewegende Sammlung zur jüdischen Geschichte Griechenlands.","Plaka","~9 km","Kostenlos/Spende"),
+E("museum","Museum für griechische Musikinstrumente","Kleines, kostenloses Musikmuseum in Plaka.","Plaka","~9 km","Kostenlos"),
+E("museum","EMST — Museum für zeitgenössische Kunst","Zeitgenössische griechische und internationale Kunst.","nahe Syngrou","~8 km","~8 €"),
+E("museum","Technopolis Gasmuseum","Industriegeschichte im ehemaligen Athener Gaswerk.","Gazi","~10,5 km","Teils kostenlos"),
+
+// ================= 4. STADTVIERTEL =================
+E("viertel","Plaka","Älteste Wohngegend Athens direkt unter der Akropolis, Kopfsteinpflaster und Tavernen.","Zentrum","~9 km","Kostenlos"),
+E("viertel","Anafiotika","Kykladen-Dorf mitten in Athen — weiße Häuser, schmale Gassen.","unterhalb der Akropolis","~9 km","Kostenlos"),
+E("viertel","Monastiraki","Flohmarkt, Basar-Atmosphäre, Ausgangspunkt für Rooftop-Bars.","Zentrum","~9 km","Kostenlos"),
+E("viertel","Psiri","Ältestes Viertel mit Street Art, Tavernen, pulsierendem Nachtleben.","nahe Monastiraki","~9,5 km","Kostenlos"),
+E("viertel","Exarchia","Alternatives, studentisches Viertel — Rockbars, Murals, Buchläden.","nahe Nationalmuseum","~10 km","Kostenlos"),
+E("viertel","Kolonaki","Elegantes Viertel am Fuß des Lykavittos mit Boutiquen und Weinbars.","Zentrum-Nordost","~11 km","Kostenlos"),
+E("viertel","Metaxourgeio","Kulturhub mit Street Art, Theatern und günstigem Essen.","westlich vom Zentrum","~10 km","Kostenlos"),
+E("viertel","Gazi","Ehemaliges Gaswerk-Industriegebiet, heute Party- und Kulturzentrum.","westlich vom Zentrum","~10,5 km","Kostenlos"),
+E("viertel","Koukaki","Ruhiges, lokales Viertel direkt südlich der Akropolis.","südlich Akropolis","~8,5 km","Kostenlos"),
+E("viertel","Thissio","Fußgängerzone mit Akropolis-Blick und Rooftop-Bars.","westlich Agora","~9 km","Kostenlos"),
+E("viertel","Pangrati","Ruhig, lokal, wachsende Restaurantszene.","östlich vom Zentrum","~10 km","Kostenlos"),
+E("viertel","Mets","Malerisches Wohnviertel nahe Stadion, Half Note Jazz Club.","nahe Panathinaiko-Stadion","~10 km","Kostenlos"),
+E("viertel","Piräus / Mikrolimano & Kastella","Malerischste Bucht Athens mit Fischrestaurants und Hügel-Blick.","Piräus","~12–14 km","Kostenlos"),
+E("viertel","Varvakios-Zentralmarkt","Fisch- und Fleischhallen, authentisch, günstige Tavernen.","Athinas-Straße","~9,5 km","Kostenlos (Einkauf variiert)"),
+E("viertel","Avissinia-Platz","Antiquitäten-Platz mit Café Avissinia.","Monastiraki","~9 km","Kostenlos"),
+E("viertel","Kifisia","Nördlicher Nobelvorort, grün und ruhig.","Nord-Athen","~20 km","Kostenlos"),
+
+// ================= 5. TAGESAUSFLÜGE =================
+E("ausflug","Kap Sounion — Tempel des Poseidon","Dramatischer Tempel auf einer Klippe über der Ägäis — der Sonnenuntergangs-Klassiker.","Attika-Südspitze","Bus ab Pedion tou Areos, ~2 Std.","Bus 6,90 € einfach; Eintritt ~10 €", IMG.sounio),
+E("ausflug","Delphi","Antikes Orakel-Heiligtum am Berg Parnass.","Zentralgriechenland","KTEL Liosion, ~3 Std.","Bus ~15,10 € einfach; Eintritt ~12 €", IMG.delphi),
+E("ausflug","Nafplio","Erste Hauptstadt des modernen Griechenland, venezianische Festung, Peloponnes.","Peloponnes","KTEL Kifissos, ~2,5 Std.","Bus ~13–14 € einfach"),
+E("ausflug","Korinth-Kanal & Antikes Korinth","Spektakulärer Schifffahrtskanal als Fotostopp plus antike Ausgrabung.","Peloponnes-Grenze","Zug/Bus, <1,5 Std.","Günstig; Eintritt Korinth ~8 €"),
+E("ausflug","Marathon — Grabhügel & Museum","Historischer Schlachtort von 490 v. Chr.","Ostattika","KTEL-Bus ab Pedion tou Areos","Günstig; Eintritt ~6 €"),
+E("ausflug","Loutraki","Thermalbad-Küstenort nahe Korinth.","Korinth-Region","KTEL-Bus","Günstig"),
+E("ausflug","Eleusis (Elefsina)","Antike Kultstätte, Kulturhauptstadt 2023.","westlich von Athen","Stadtbus","Günstig; Eintritt gering"),
+E("ausflug","Vravrona (Brauron)","Artemis-Heiligtum in Ostattika.","Ostattika","KTEL-Bus","Günstig"),
+E("ausflug","Ägina","Nächste Saronische Insel — Aphaia-Tempel, Pistazienbäume.","Saronischer Golf","Fähre ab Piräus, 30 Min.–1,5 Std.","ab ~9,50 € einfach"),
+E("ausflug","Agistri","Kleine grüne Insel mit schönen Badebuchten.","Saronischer Golf","Fähre ab Piräus, ~1 Std.","ab ~13,50 € einfach"),
+E("ausflug","Poros","Grüne, ruhige Insel direkt vor der Peloponnes-Küste.","Saronischer Golf","Fähre ab Piräus, 1–2,5 Std.","ab ~17 € einfach"),
+E("ausflug","Hydra","Autofreie Künstlerinsel — nur Esel statt Autos, sehr fotogen.","Saronischer Golf","Fähre ab Piräus, 1–2 Std.","ab ~35–40 € einfach"),
+E("ausflug","Argosaronische Kombitour","Tagestour Aegina–Poros–Hydra ab Piräus, meist inkl. Mittagessen.","Saronischer Golf","Bootstour, ganztägig","Tourpreis variiert"),
+E("ausflug","Schinias (Marathon-Küste)","5 km Feinsandstrand, türkis und flach.","Marathon-Küste","KTEL-Bus","Kostenlos"),
+E("ausflug","Anavyssos & Ever Eden","Strand mit Aquapark auf dem Weg nach Sounion.","Richtung Sounion","KTEL-Bus","Eintritt moderat"),
+E("ausflug","Porto Rafti","Ruhige Badebuchten in Ostattika.","Ostattika","Bus","Kostenlos"),
+
+// ================= 6. RESTAURANTS & FOOD =================
+E("essen","Scholarhio (Plaka)","Seit 1935 — Mezze-Menü für zwei inkl. Getränke und Dessert.","Plaka","~9 km","~33 € für 2 Personen"),
+E("essen","Geros Tou Moria (Plaka)","Klassiker für Erstbesucher, Patio auf den Stufen.","Plaka","~9 km","~12–18 € Hauptgang"),
+E("essen","Taverna Saita (Plaka)","Authentisch, bekannt für Bakaliaros Skordalia.","Plaka","~9 km","~10–15 €"),
+E("essen","To Platanos (Plaka)","Seit 1932, unter Platanen, klassische Gerichte.","Plaka","~9 km","~10–16 €"),
+E("essen","Mani Mani (Makrygianni)","Kretisch-manisch, Hidden Gem, Reservierung nötig.","Makrygianni","~9 km","~20–30 €"),
+E("essen","Karamanlidika tou Fani","Deli/Taverne, herausragende Aufschnitt- und Mezze-Platten.","nahe Zentralmarkt","~9,5 km","~15–20 €"),
+E("essen","Klimataria","Sehr altmodisch, Live-Musik seit 1927.","nahe Omonia","~9,5 km","~10–15 €"),
+E("essen","I Kriti (Exarchia)","Kretische Küche zu günstigen Preisen.","Exarchia","~10 km","~10–14 €"),
+E("essen","Diporto (Zentralmarkt)","Legendäres kellerartiges Lokal, keine Speisekarte.","Zentralmarkt","~9,5 km","günstig"),
+E("essen","Varoulko Seaside (Mikrolimano)","Michelin-Stern-Fischrestaurant von Lefteris Lazarou.","Mikrolimano, Piräus","~12 km","50–80 € p.P."),
+E("essen","Margaro (Piräus)","Seit 1944 — nur 5 Gerichte, immer frischer Fisch.","Piräus","~14 km","20–30 € p.P."),
+E("essen","Kollias (Piräus)","Legendäres lokales Fischlokal.","Piräus","~14 km","20–35 € p.P."),
+E("essen","Nikolas tis Schinoussas (Glyfada)","Meerblick, exzellente Meeresfrüchte.","Glyfada","~4 km","25–35 € p.P."),
+E("essen","Labros (Vouliagmeni)","Seit 1889, gegenüber dem See, gegrillter Fisch.","Vouliagmeni","~9 km","25–35 € p.P."),
+E("essen","Garbi (Kavouri)","Sonnenuntergang, Krabben und Karavides.","Kavouri","~7 km","25–35 € p.P."),
+E("essen","Kostas (Agia Irini)","Seit 1950, Kult-Souvlaki mit geheimer Tomatensauce.","Agia Irini-Platz","~9 km","~3,50 €"),
+E("essen","O Thanasis (Monastiraki)","Seit 1964, legendärer Kebab vom Holzkohlegrill.","Monastiraki","~9 km","~4 € pro Spieß"),
+E("essen","Lefteris o Politis","Seit 1951, würziges Rind-Souvlaki.","Omonia","~9,5 km","~4 €"),
+E("essen","Elvis (mehrere Standorte)","2-Uhr-nachts-Institution, Raki gratis.","Gazi/Pangrati","~10 km","~4–6 €"),
+E("essen","Cookoomela Grill (Exarchia)","Veganes Pilz-Souvlaki — günstig und deftig.","Exarchia","~10 km","~4,50 €"),
+E("essen","Mama Tierra","Vegane Moussaka mit Kokos-Bechamel.","nahe Akropolis","~9 km","~10–15 €"),
+E("essen","Avocado","Seit 2011, griechisch-international, vegetarisch/vegan.","nahe Syntagma","~9 km","~10–15 €"),
+E("essen","Vegan Beat","Veganer Gyros, Street-Food-Stil.","Plaka/Syntagma","~9 km","~5–8 €"),
+E("essen","Holy Llama","Vegane Bäckerei, Brunch, Croissants.","nahe Akropolis","~9 km","~5–10 €"),
+E("essen","Spondi (Pangrati)","Eines der besten Fine-Dining-Restaurants der Stadt.","Pangrati","~10 km","60–100 € p.P."),
+E("essen","Hytra","Michelin-Stern, moderne griechische Küche, tolles Vegi-Menü.","Onassis-Kulturzentrum","~8 km","70–100 € p.P."),
+E("essen","Aleria","Neoklassische Villa, 100% vegetarisches Gourmetmenü möglich.","Metaxourgeio","~10 km","60–90 € p.P."),
+E("essen","A for Athens (Rooftop)","Der Rooftop-Klassiker: direkter Akropolis-Blick.","Monastiraki","~9 km","Cocktails ~13–16 €"),
+E("essen","360° Cocktail Bar","360-Grad-Panorama-Rooftop.","Monastiraki","~9 km","Cocktails ~12–15 €"),
+E("essen","Couleur Locale","Günstigerer Rooftop, artsy, Akropolis von der Seite.","Monastiraki","~9 km","Drinks ~8–12 €"),
+E("essen","Varvakios-Zentralmarkt Essen","Kleine authentische Tavernen mitten im Markt (Epirus u.a.).","Athinas-Straße","~9,5 km","~8–15 €"),
+
+// ================= 7. NIGHTLIFE =================
+E("nightlife","AN Club (Exarchia)","Athens ältestes Rock-/Metal-Lokal — Live-Konzerte.","Exarchia","~10 km","je Konzert"),
+E("nightlife","Kyttaro","Fast 50 Jahre, Mekka des griechischen Rock.","Exarchia","~10 km","je Konzert"),
+E("nightlife","Temple","Metal, Punk, Rock, auch Techno/DnB.","Zentrum","~9,5 km","günstig"),
+E("nightlife","Gagarin 205","Wichtigster Konzertsaal für Rock, Old-School-Hip-Hop.","Liossion-Straße","~11 km","je Konzert"),
+E("nightlife","Six d.o.g.s","Bar, Garten und Konzertraum, Indie- und elektronische Szene.","Monastiraki","~9 km","Bier ~4–6 €"),
+E("nightlife","Romantso","Ehemalige Druckerei, elektronische Musik, Kunst.","nahe Omonia","~9,5 km","variiert"),
+E("nightlife","Skullbar / Closer (Exarchia)","Alternative Bars mit Rock-Soundtrack, freundlich für Reisende.","Exarchia","~10 km","Bier ~3–5 €"),
+E("nightlife","Half Note Jazz Club","Athens Top-Jazzadresse seit rund 40 Jahren.","Mets","~10 km","je Konzert"),
+E("nightlife","Gazarte","Drei Bühnen inkl. Rooftop mit Parthenon-Blick.","Gazi","~10,5 km","variiert"),
+E("nightlife","Island Athens Riviera","Edle Bar/Club/Restaurant-Kombi direkt am Meer.","Vari","~8 km","gehoben"),
+E("nightlife","Brettos (Plaka)","Seit 1909 — bunte, beleuchtete Likörflaschen, Kult-Bar.","Plaka","~9 km","Drinks ~6–9 €"),
+E("nightlife","Bolivar Beach Bar","Strandbar mit DJs, perfekt für den Absacker.","Alimos","~1,5 km","Eintritt 6–15 €"),
+E("nightlife","En Plo (Vouliagmeni)","Seaside-Sundowner-Bar.","Vouliagmeni","~9 km","Drinks ~8–14 €"),
+E("nightlife","The Clumsies / Noel","Preisgekrönte Cocktailbars von Weltklasse.","Zentrum","~9 km","Cocktails ~14–18 €"),
+
+// ================= 8. GEHEIMTIPPS =================
+E("geheim","Sonnenuntergang am Filopappos-Hügel","Der beste kostenlose Akropolis-Blick.","gegenüber Akropolis","~9 km","Kostenlos"),
+E("geheim","Wachablösung der Evzonen","Zeremonielle Wache am Grab des unbekannten Soldaten, So. 11 Uhr groß.","Syntagma-Platz","~9 km","Kostenlos"),
+E("geheim","Open-Air-Sommerkino Cine Thision","Kino unter freiem Himmel mit direktem Akropolis-Blick.","Thissio","~9 km","~8–9 €"),
+E("geheim","Monastiraki-Flohmarkt (Sonntag)","Antiquitäten, Vinyl, Kuriositäten.","Monastiraki/Avissinia","~9 km","Kostenlos"),
+E("geheim","Limanakia-Klippenspringen","Geheimtipp bei jungen Athenern — Klippen, klares Wasser.","zw. Vouliagmeni/Varkiza","~10 km","Kostenlos"),
+E("geheim","Street Art Metaxourgeio/Psiri","Murals von INO, WD, BLU u.a.","Metaxourgeio/Psiri","~9,5 km","Kostenlos"),
+E("geheim","Stavros Niarchos Kulturzentrum (SNFCC)","Beeindruckender Park mit Bibliothek, Oper und Meerblick.","Kallithea, Küste","~4 km","Kostenlos (Gelände)"),
+E("geheim","Faskomilia-Hügel","Wanderung mit Blick über Vouliagmeni-Bucht und See.","Vouliagmeni","~9 km","Kostenlos"),
+E("geheim","Varvakios-Zentralmarkt (Erlebnis)","Fisch- und Fleischhallen als sensorisches Erlebnis.","Athinas-Straße","~9,5 km","Kostenlos"),
+E("geheim","Kochkurs mit Marktbesuch","Kochkurs inkl. Einkauf am Zentralmarkt, ~4–5 Std.","Zentralmarkt","~9,5 km","85–110 € p.P."),
+
+// ================= 9. EVENTS JULI 2026 =================
+E("event","EJEKT Festival — The Cure","The Cure live am 15. Juli — mitten in eurem Reisezeitraum.","Telekom Center Athens (OAKA)","~20 km, Metro Linie 1","laut ejekt.gr"),
+E("event","Godsmack am Lykavittos","Erster Griechenland-Auftritt von Godsmack, 23. Juli.","Lykavittos-Theater","~11 km","47 / 50 / 52 €"),
+E("event","Athens Epidaurus Festival","Konzerte, Theater und Tanz im antiken Odeon des Herodes Atticus.","Odeon of Herodes Atticus","~9 km","~15–60 €"),
+E("event","Release Athens / Lykavittos-Sommer","Weitere Konzerte der Sommersaison am Lykavittos.","Lykavittos-Theater","~11 km","je Konzert"),
+];
+
+// ---------------------------------------------------------------
+// Athen Riviera Guide — App Logik
+// Persistenz eigener Einträge/Kategorien via localStorage
+// (nur auf diesem Gerät gespeichert, da rein statische Datei).
+// ---------------------------------------------------------------
+
+const LS_ENTRIES = "athens_guide_customEntries_v1";
+const LS_CATS = "athens_guide_customCategories_v1";
+const LS_DELETED = "athens_guide_deletedIds_v1";
+const LS_DELETED_CATS = "athens_guide_deletedCustomCats_v1";
+const LS_DELETED_BUILTIN_CATS = "athens_guide_deletedBuiltinCats_v1";
+
+function loadLS(key, fallback){
+  try{ const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+  catch(e){ return fallback; }
+}
+function saveLS(key, val){
+  try{ localStorage.setItem(key, JSON.stringify(val)); return true; }
+  catch(e){ return false; }
+}
+
+let customEntries = loadLS(LS_ENTRIES, []);
+let customCategories = loadLS(LS_CATS, []);
+let deletedIds = loadLS(LS_DELETED, []);
+let deletedCustomCats = loadLS(LS_DELETED_CATS, []);
+let deletedBuiltinCats = loadLS(LS_DELETED_BUILTIN_CATS, []);
+
+function persist(){
+  saveLS(LS_ENTRIES, customEntries);
+  saveLS(LS_CATS, customCategories);
+  saveLS(LS_DELETED, deletedIds);
+  saveLS(LS_DELETED_CATS, deletedCustomCats);
+  saveLS(LS_DELETED_BUILTIN_CATS, deletedBuiltinCats);
+  pushToFirestore();
+}
+
+function allCategories(){
+  return BUILTIN_CATEGORIES.filter(c=>!deletedBuiltinCats.includes(c.key)).concat(
+    customCategories.filter(c=>!deletedCustomCats.includes(c.key))
+  );
+}
+
+// ---------------- Firebase Sync (optional) ----------------
+
+const LS_FB_CONFIG = "athens_guide_fbConfig_v1";
+const LS_TRIP_CODE = "athens_guide_tripCode_v1";
+
+// Fest eingebaute Verbindung fuer die gehostete Version dieser Seite.
+// Der Web-apiKey ist laut Google kein Geheimnis (Absicherung laeuft ueber
+// die Firestore-Regeln, nicht ueber Geheimhaltung dieses Werts).
+const BAKED_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDKW2xOdbvuB4Md1PQybkIS2HMOEiIS77c",
+  authDomain: "athen-trip.firebaseapp.com",
+  projectId: "athen-trip",
+  storageBucket: "athen-trip.firebasestorage.app",
+  messagingSenderId: "653135436763",
+  appId: "1:653135436763:web:458fbbcd26ec230ab765fe",
+};
+const BAKED_TRIP_CODE = "athen-2026";
+
+let fbDb = null;
+let fbDocRef = null;
+let fbConnected = false;
+let fbApplyingRemote = false; // guards against feedback loops while applying a remote update
+
+function getFbConfig(){ return loadLS(LS_FB_CONFIG, BAKED_FIREBASE_CONFIG); }
+function getTripCode(){ return loadLS(LS_TRIP_CODE, BAKED_TRIP_CODE); }
+
+function setSyncStatus(text, cls){
+  const el = document.getElementById("sync-status");
+  if(!el) return;
+  el.textContent = text;
+  el.className = "sync-status" + (cls ? " "+cls : "");
+}
+
+function initFirebaseSync(){
+  const cfg = getFbConfig();
+  const tripCode = getTripCode();
+  if(!cfg || !tripCode){
+    setSyncStatus("○ nicht eingerichtet", "");
+    return;
+  }
+  if(typeof firebase === "undefined"){
+    setSyncStatus("⚠ kein Internet / SDK nicht geladen", "off");
+    return;
+  }
+  try{
+    if(!firebase.apps || !firebase.apps.length){
+      firebase.initializeApp(cfg);
+    }
+    fbDb = firebase.firestore();
+    fbDocRef = fbDb.collection("athens-trip-guides").doc(tripCode);
+    setSyncStatus("… verbinde", "");
+    fbDocRef.onSnapshot((doc)=>{
+      fbConnected = true;
+      setSyncStatus("● synced mit "+tripCode, "on");
+      if(doc.exists){
+        const data = doc.data();
+        fbApplyingRemote = true;
+        customEntries = Array.isArray(data.customEntries) ? data.customEntries : [];
+        customCategories = Array.isArray(data.customCategories) ? data.customCategories : [];
+        deletedIds = Array.isArray(data.deletedIds) ? data.deletedIds : [];
+        deletedCustomCats = Array.isArray(data.deletedCustomCats) ? data.deletedCustomCats : [];
+        deletedBuiltinCats = Array.isArray(data.deletedBuiltinCats) ? data.deletedBuiltinCats : [];
+        saveLS(LS_ENTRIES, customEntries);
+        saveLS(LS_CATS, customCategories);
+        saveLS(LS_DELETED, deletedIds);
+        saveLS(LS_DELETED_CATS, deletedCustomCats);
+        saveLS(LS_DELETED_BUILTIN_CATS, deletedBuiltinCats);
+        fbApplyingRemote = false;
+        render();
+      } else {
+        // no shared document yet -> seed it with whatever we have locally
+        pushToFirestore();
+      }
+    }, (err)=>{
+      console.error("Firestore sync error:", err);
+      fbConnected = false;
+      setSyncStatus("⚠ Sync-Fehler (Regeln prüfen?)", "off");
+    });
+  }catch(e){
+    console.error(e);
+    setSyncStatus("⚠ Verbindung fehlgeschlagen", "off");
+  }
+}
+
+function pushToFirestore(){
+  if(!fbDocRef || fbApplyingRemote) return;
+  fbDocRef.set({
+    customEntries, customCategories, deletedIds, deletedCustomCats, deletedBuiltinCats,
+    updatedAt: new Date().toISOString(),
+  }).catch((e)=>{
+    console.error(e);
+    setSyncStatus("⚠ Sync-Fehler beim Speichern", "off");
+  });
+}
+
+function extractConfigObject(raw){
+  let searchFrom = 0;
+  const marker = raw.indexOf("firebaseConfig");
+  if(marker !== -1) searchFrom = marker;
+  const braceStart = raw.indexOf("{", searchFrom);
+  if(braceStart === -1) return null;
+  let depth = 0, end = -1;
+  for(let i = braceStart; i < raw.length; i++){
+    if(raw[i] === "{") depth++;
+    else if(raw[i] === "}"){
+      depth--;
+      if(depth === 0){ end = i+1; break; }
+    }
+  }
+  if(end === -1) return null;
+  return raw.slice(braceStart, end);
+}
+
+function openSyncSetupForm(){
+  modalMedia.innerHTML = "";
+  modalMedia.style.display = "none";
+  const existingCode = getTripCode() || "";
+  modalContentEl.innerHTML = `
+    <div class="eyebrow modal-eyebrow">Sync einrichten</div>
+    <h3>Mit Firebase verbinden</h3>
+    <p class="desc">Füg den <code>firebaseConfig</code>-Block aus deiner Firebase-Konsole ein und wählt beide dasselbe Trip-Codewort (z. B. „athen-2026"). Beide Handys mit demselben Codewort sehen dann dieselben Daten.</p>
+    <form id="sync-form" class="entry-form">
+      <label>Firebase-Config (einfach den ganzen Block einfügen)
+        <textarea name="config" rows="7" placeholder='const firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "...", ... }' required></textarea>
+      </label>
+      <label>Trip-Code (auf beiden Handys identisch eingeben)
+        <input type="text" name="tripCode" placeholder="athen-2026" value="${escapeHtml(existingCode)}" required>
+      </label>
+      <button type="submit" class="form-submit">Verbinden</button>
+    </form>
+  `;
+  modalOverlay.classList.add("open");
+
+  document.getElementById("sync-form").addEventListener("submit", (e)=>{
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const rawConfig = (fd.get("config")||"").trim();
+    const tripCode = (fd.get("tripCode")||"").trim();
+    if(!rawConfig || !tripCode) return;
+    let cfgObj;
+    try{
+      // lenient parse: handles the full copy-pasted snippet (import line + firebaseConfig block)
+      const jsPart = extractConfigObject(rawConfig);
+      if(!jsPart) throw new Error("no object found");
+      cfgObj = new Function("return (" + jsPart + ")")();
+    }catch(err){
+      alert("Konnte die Firebase-Config nicht lesen. Bitte den kompletten Block wie in der Firebase-Konsole angezeigt einfügen.");
+      return;
+    }
+    if(!cfgObj || !cfgObj.apiKey || !cfgObj.projectId){
+      alert("Das sieht nicht nach einer gültigen Firebase-Config aus (apiKey/projectId fehlen).");
+      return;
+    }
+    saveLS(LS_FB_CONFIG, cfgObj);
+    saveLS(LS_TRIP_CODE, tripCode);
+    modalMedia.style.display = "";
+    closeModal();
+    initFirebaseSync();
+  });
+}
+function allEntries(){
+  return BUILTIN_ENTRIES.filter(e=>!deletedIds.includes(e.id)).concat(customEntries);
+}
+function categoryByKey(key){ return allCategories().find(c=>c.key===key); }
+function entriesFor(key){ return allEntries().filter(e=>e.cat===key); }
+
+const mainContent = document.getElementById("main-content");
+const tabsEl = document.getElementById("main-tabs");
+const modalOverlay = document.getElementById("modal-overlay");
+const modalMedia = document.getElementById("modal-media");
+const modalContentEl = document.getElementById("modal-content");
+document.getElementById("modal-close").addEventListener("click", closeModal);
+modalOverlay.addEventListener("click", (e)=>{ if(e.target===modalOverlay) closeModal(); });
+
+let state = { view: "home" };
+let wheelAccumRotation = 0;
+let wheelSpinning = false;
+
+function iconFor(catKey){
+  const c = categoryByKey(catKey);
+  return c ? c.icon : "📍";
+}
+
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, (m)=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+}
+
+// global, name-based error handler (avoids fragile inline quote-escaping)
+window.__imgFallback = function(imgEl, iconChar){
+  const span = document.createElement("span");
+  span.className = "icon-fallback";
+  span.textContent = iconChar;
+  if(imgEl.parentElement){
+    imgEl.parentElement.innerHTML = "";
+    imgEl.parentElement.appendChild(span);
+  }
+};
+
+function mediaBlock(entry){
+  if(entry.img){
+    const icon = iconFor(entry.cat);
+    const img = document.createElement("img");
+    img.src = entry.img;
+    img.alt = entry.name;
+    img.loading = "lazy";
+    img.referrerPolicy = "no-referrer";
+    img.onerror = function(){ window.__imgFallback(img, icon); };
+    return img;
+  }
+  const span = document.createElement("span");
+  span.className = "icon-fallback";
+  span.textContent = iconFor(entry.cat);
+  return span;
+}
+
+function mediaWrap(entry){
+  const wrap = document.createElement("div");
+  wrap.appendChild(mediaBlock(entry));
+  return wrap;
+}
+
+// ---------------- Rendering: Home ----------------
+
+function renderHome(){
+  mainContent.innerHTML = "";
+  const actionsRow = document.createElement("div");
+  actionsRow.style.cssText = "display:flex; justify-content:flex-end; margin:14px 0 4px;";
+  actionsRow.innerHTML = `<button class="add-btn" id="add-cat-btn">＋ Kategorie hinzufügen</button>`;
+  mainContent.appendChild(actionsRow);
+
+  const grid = document.createElement("div");
+  grid.className = "cat-grid";
+  allCategories().forEach((c,i)=>{
+    const count = entriesFor(c.key).length;
+    const tile = document.createElement("div");
+    tile.className = "cat-tile";
+    tile.style.setProperty("--tile-color", c.color);
+    tile.innerHTML = `
+      <div class="cat-num">${String(i+1).padStart(2,"0")}</div>
+      <div class="cat-name">${c.icon} ${escapeHtml(c.name)}</div>
+      <div class="cat-count">${count} Einträge${c.builtin?"":" · eigene Kategorie"}</div>
+      <button class="tile-remove" data-key="${c.key}" data-builtin="${!!c.builtin}" title="Kategorie entfernen">✕</button>
+    `;
+    tile.addEventListener("click", (e)=>{
+      if(e.target.classList.contains("tile-remove")) return;
+      state = {view:"category", cat:c.key}; render(); window.scrollTo({top:0,behavior:"smooth"});
+    });
+    grid.appendChild(tile);
+    tile.querySelector(".tile-remove").addEventListener("click", (e)=>{
+      e.stopPropagation();
+      const msg = c.builtin
+        ? `Standard-Kategorie "${c.name}" ausblenden? Du kannst sie über "↺ Zurücksetzen" wiederherstellen.`
+        : `Kategorie "${c.name}" wirklich entfernen? Eigene Einträge darin gehen verloren.`;
+      if(confirm(msg)){
+        if(c.builtin){
+          deletedBuiltinCats.push(c.key);
+        } else {
+          deletedCustomCats.push(c.key);
+          customEntries = customEntries.filter(en=>en.cat!==c.key);
+        }
+        persist();
+        render();
+      }
+    });
+  });
+  mainContent.appendChild(grid);
+
+  document.getElementById("add-cat-btn").addEventListener("click", openCategoryForm);
+}
+
+// ---------------- Rendering: Category ----------------
+
+function renderCategory(catKey){
+  const c = categoryByKey(catKey);
+  if(!c){ state = {view:"home"}; render(); return; }
+  const list = entriesFor(catKey);
+
+  mainContent.innerHTML = "";
+  const back = document.createElement("button");
+  back.className = "back-btn"; back.textContent = "← Alle Kategorien";
+  back.addEventListener("click", ()=>{ state={view:"home"}; render(); });
+  mainContent.appendChild(back);
+
+  const header = document.createElement("div");
+  header.className = "cat-header";
+  header.innerHTML = `<h2>${c.icon} ${escapeHtml(c.name)}</h2>`;
+  mainContent.appendChild(header);
+
+  const desc = document.createElement("p");
+  desc.className = "cat-desc";
+  desc.textContent = c.desc;
+  mainContent.appendChild(desc);
+
+  const addRow = document.createElement("div");
+  addRow.style.cssText = "margin:2px 0 18px;";
+  addRow.innerHTML = `<button class="add-btn" id="add-entry-btn">＋ Eintrag hinzufügen</button>`;
+  mainContent.appendChild(addRow);
+
+  const grid = document.createElement("div");
+  grid.className = "entry-grid";
+  list.forEach((entry)=>{
+    const card = document.createElement("div");
+    card.className = "entry-card";
+    const mediaDiv = document.createElement("div");
+    mediaDiv.className = "entry-media";
+    mediaDiv.appendChild(mediaBlock(entry));
+    const body = document.createElement("div");
+    body.className = "entry-body";
+    body.innerHTML = `
+      <div class="entry-name">${escapeHtml(entry.name)}</div>
+      <div class="entry-blurb">${escapeHtml(entry.blurb)}</div>
+      <div class="entry-meta">
+        <span class="pill dist">📍 ${escapeHtml(entry.dist)}</span>
+        <span class="pill price">${escapeHtml(entry.price)}</span>
+      </div>`;
+    card.appendChild(mediaDiv);
+    card.appendChild(body);
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "card-remove";
+    delBtn.title = "Eintrag entfernen";
+    delBtn.textContent = "✕";
+    delBtn.addEventListener("click", (e)=>{
+      e.stopPropagation();
+      if(confirm(`"${entry.name}" wirklich entfernen?`)){
+        if(entry.id.startsWith("custom_")){
+          customEntries = customEntries.filter(en=>en.id!==entry.id);
+        } else {
+          deletedIds.push(entry.id);
+        }
+        persist();
+        renderCategory(catKey);
+      }
+    });
+    card.appendChild(delBtn);
+
+    card.addEventListener("click", ()=> openEntryModal(entry));
+    grid.appendChild(card);
+  });
+  mainContent.appendChild(grid);
+
+  document.getElementById("add-entry-btn").addEventListener("click", ()=> openEntryForm(catKey));
+}
+
+// ---------------- Entry detail modal ----------------
+
+function openEntryModal(entry){
+  const c = categoryByKey(entry.cat);
+  modalMedia.innerHTML = "";
+  modalMedia.appendChild(mediaBlock(entry));
+  modalContentEl.innerHTML = `
+    <div class="eyebrow modal-eyebrow">${c.icon} ${escapeHtml(c.name)}</div>
+    <h3>${escapeHtml(entry.name)}</h3>
+    <p class="desc">${escapeHtml(entry.blurb)}</p>
+    <div class="modal-facts">
+      <div class="fact-row"><span class="fact-label">Ort</span><span>${escapeHtml(entry.loc)}</span></div>
+      <div class="fact-row"><span class="fact-label">Ab Kalamaki</span><span>${escapeHtml(entry.dist)}</span></div>
+      <div class="fact-row"><span class="fact-label">Preis</span><span>${escapeHtml(entry.price)}</span></div>
+    </div>`;
+  modalOverlay.classList.add("open");
+}
+
+function closeModal(){ modalOverlay.classList.remove("open"); }
+
+// ---------------- Add-entry form (popup) ----------------
+
+function openEntryForm(defaultCatKey){
+  modalMedia.innerHTML = "";
+  modalMedia.style.display = "none";
+
+  const catOptions = allCategories().map(c=>
+    `<option value="${c.key}" ${c.key===defaultCatKey?"selected":""}>${c.icon} ${escapeHtml(c.name)}</option>`
+  ).join("");
+
+  modalContentEl.innerHTML = `
+    <div class="eyebrow modal-eyebrow">Neuer Eintrag</div>
+    <h3>Aktivität hinzufügen</h3>
+    <form id="entry-form" class="entry-form">
+      <label>Kategorie
+        <select name="cat">${catOptions}</select>
+      </label>
+      <label>Titel *
+        <input type="text" name="name" required placeholder="z. B. Strandbar XY">
+      </label>
+      <label>Bild-URL (optional)
+        <input type="url" name="img" placeholder="https://...">
+      </label>
+      <label>Beschreibung
+        <textarea name="blurb" rows="3" placeholder="Kurze Beschreibung"></textarea>
+      </label>
+      <label>Ort
+        <input type="text" name="loc" placeholder="z. B. Glyfada">
+      </label>
+      <label>Entfernung ab Kalamaki
+        <input type="text" name="dist" placeholder="z. B. ~4 km">
+      </label>
+      <label>Preis
+        <input type="text" name="price" placeholder="z. B. ~10 € Eintritt">
+      </label>
+      <button type="submit" class="form-submit">Hinzufügen</button>
+    </form>
+  `;
+  modalOverlay.classList.add("open");
+
+  document.getElementById("entry-form").addEventListener("submit", (e)=>{
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const name = (fd.get("name")||"").trim();
+    if(!name) return;
+    const newEntry = {
+      id: "custom_" + Date.now() + "_" + Math.floor(Math.random()*10000),
+      cat: fd.get("cat"),
+      name,
+      blurb: (fd.get("blurb")||"").trim(),
+      loc: (fd.get("loc")||"").trim(),
+      dist: (fd.get("dist")||"").trim(),
+      price: (fd.get("price")||"").trim(),
+      img: (fd.get("img")||"").trim() || null,
+    };
+    customEntries.push(newEntry);
+    persist();
+    modalMedia.style.display = "";
+    closeModal();
+    if(state.view==="category" && state.cat===newEntry.cat){
+      renderCategory(newEntry.cat);
+    } else {
+      state = {view:"category", cat:newEntry.cat};
+      render();
+    }
+  });
+}
+
+// ---------------- Add-category form (popup) ----------------
+
+const PALETTE = ["#1F5266","#B34B2E","#BE9A50","#707C48","#123544","#c96a4c","#182524","#7a5ea8","#2b7a63"];
+
+function openCategoryForm(){
+  modalMedia.innerHTML = "";
+  modalMedia.style.display = "none";
+  const swatches = PALETTE.map((col,i)=>`
+    <label class="swatch-label">
+      <input type="radio" name="color" value="${col}" ${i===0?"checked":""} style="display:none;">
+      <span class="swatch" style="background:${col};"></span>
+    </label>`).join("");
+
+  modalContentEl.innerHTML = `
+    <div class="eyebrow modal-eyebrow">Neue Kategorie</div>
+    <h3>Kategorie hinzufügen</h3>
+    <form id="cat-form" class="entry-form">
+      <label>Name *
+        <input type="text" name="name" required placeholder="z. B. Shopping">
+      </label>
+      <label>Icon (ein Emoji)
+        <input type="text" name="icon" maxlength="4" placeholder="🛍️" value="📍">
+      </label>
+      <label>Farbe
+        <div class="swatch-row">${swatches}</div>
+      </label>
+      <label>Kurzbeschreibung
+        <textarea name="desc" rows="2" placeholder="Worum geht's in dieser Kategorie?"></textarea>
+      </label>
+      <button type="submit" class="form-submit">Kategorie erstellen</button>
+    </form>
+  `;
+  modalOverlay.classList.add("open");
+
+  modalContentEl.querySelectorAll(".swatch-label").forEach(lbl=>{
+    lbl.addEventListener("click", ()=>{
+      modalContentEl.querySelectorAll(".swatch").forEach(s=>s.classList.remove("picked"));
+      lbl.querySelector(".swatch").classList.add("picked");
+    });
+  });
+  modalContentEl.querySelector(".swatch-label .swatch").classList.add("picked");
+
+  document.getElementById("cat-form").addEventListener("submit", (e)=>{
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const name = (fd.get("name")||"").trim();
+    if(!name) return;
+    const slug = "custom_" + name.toLowerCase().replace(/[^a-z0-9äöüß]+/gi,"-").replace(/^-+|-+$/g,"") + "_" + Date.now();
+    const newCat = {
+      key: slug,
+      name,
+      icon: (fd.get("icon")||"📍").trim() || "📍",
+      color: fd.get("color") || PALETTE[0],
+      desc: (fd.get("desc")||"").trim(),
+      builtin:false,
+    };
+    customCategories.push(newCat);
+    persist();
+    modalMedia.style.display = "";
+    closeModal();
+    state = {view:"category", cat:newCat.key};
+    render();
+  });
+}
+
+// ---------------- Wheel ----------------
+
+function renderWheel(){
+  const cats = allCategories();
+  const n = cats.length;
+  const segAngle = 360/n;
+  let stops = [];
+  cats.forEach((c,i)=>{
+    const from = i*segAngle, to = (i+1)*segAngle;
+    stops.push(`${c.color} ${from}deg ${to}deg`);
+  });
+  const gradient = `conic-gradient(${stops.join(",")})`;
+
+  let labels = "";
+  cats.forEach((c,i)=>{
+    const mid = i*segAngle + segAngle/2;
+    labels += `<div style="position:absolute; top:50%; left:50%; width:0; height:0;
+        transform:rotate(${mid}deg) translate(0,-38%); transform-origin:0 0;">
+        <span style="display:inline-block; transform:translate(-50%,-50%) rotate(${-mid}deg); font-size:22px;">${c.icon}</span>
+      </div>`;
+  });
+
+  mainContent.innerHTML = `
+    <div class="wheel-wrap">
+      <div class="wheel-intro">
+        <div class="eyebrow">Glücksrad</div>
+        <h2 style="margin:6px 0 10px; font-size:26px;">Was machen wir?</h2>
+        <p>Dreh das Rad — es wählt eine Kategorie, danach losen wir eine konkrete Aktivität daraus aus.</p>
+      </div>
+      <div class="wheel-stage">
+        <div class="wheel-pointer"></div>
+        <div id="wheel-svg" style="background:${gradient};">${labels}</div>
+        <button class="wheel-center-btn" id="spin-btn">Los!</button>
+      </div>
+    </div>`;
+
+  document.getElementById("spin-btn").addEventListener("click", ()=>spinWheel(cats));
+}
+
+function spinWheel(cats){
+  if(wheelSpinning) return;
+  wheelSpinning = true;
+  const btn = document.getElementById("spin-btn");
+  btn.disabled = true; btn.textContent = "…";
+
+  const n = cats.length;
+  const segAngle = 360/n;
+  const targetIdx = Math.floor(Math.random()*n);
+  const mid = targetIdx*segAngle + segAngle/2;
+  const jitter = (Math.random()-0.5) * (segAngle*0.5);
+  const targetMod = ((360 - (mid+jitter)) % 360 + 360) % 360;
+
+  const currentMod = ((wheelAccumRotation % 360) + 360) % 360;
+  let delta = targetMod - currentMod;
+  if(delta < 0) delta += 360;
+  const extraFullSpins = 5*360 + Math.floor(Math.random()*2)*360;
+  wheelAccumRotation += delta + extraFullSpins;
+
+  const wheelEl = document.getElementById("wheel-svg");
+  wheelEl.style.transform = `rotate(${wheelAccumRotation}deg)`;
+
+  setTimeout(()=>{
+    wheelSpinning = false;
+    btn.disabled = false; btn.textContent = "Los!";
+    showWheelResult(cats[targetIdx]);
+  }, 4600);
+}
+
+function showWheelResult(cat){
+  const list = entriesFor(cat.key);
+  if(list.length===0){
+    modalMedia.innerHTML = ""; modalMedia.style.display="none";
+    modalContentEl.innerHTML = `
+      <div class="eyebrow modal-eyebrow">🎡 ${cat.icon} ${escapeHtml(cat.name)}</div>
+      <h3>Noch leer</h3>
+      <p class="desc">Diese Kategorie hat noch keine Einträge. Füg welche hinzu, dann kann das Rad daraus lostippen!</p>`;
+    modalOverlay.classList.add("open");
+    return;
+  }
+  const entry = list[Math.floor(Math.random()*list.length)];
+  modalMedia.style.display = "";
+  modalMedia.innerHTML = "";
+  modalMedia.appendChild(mediaBlock(entry));
+  modalContentEl.innerHTML = `
+    <div class="eyebrow modal-eyebrow">🎡 Das Rad hat gesprochen — ${cat.icon} ${escapeHtml(cat.name)}</div>
+    <h3>${escapeHtml(entry.name)}</h3>
+    <p class="desc">${escapeHtml(entry.blurb)}</p>
+    <div class="modal-facts">
+      <div class="fact-row"><span class="fact-label">Ort</span><span>${escapeHtml(entry.loc)}</span></div>
+      <div class="fact-row"><span class="fact-label">Ab Kalamaki</span><span>${escapeHtml(entry.dist)}</span></div>
+      <div class="fact-row"><span class="fact-label">Preis</span><span>${escapeHtml(entry.price)}</span></div>
+    </div>`;
+  modalOverlay.classList.add("open");
+}
+
+// ---------------- Router ----------------
+
+function render(){
+  tabsEl.querySelectorAll("button").forEach(b=>{
+    const isActive = (b.dataset.view==="home" && (state.view==="home"||state.view==="category")) ||
+                     (b.dataset.view==="wheel" && state.view==="wheel");
+    b.classList.toggle("active", isActive);
+  });
+  if(state.view==="home") renderHome();
+  else if(state.view==="category") renderCategory(state.cat);
+  else if(state.view==="wheel") renderWheel();
+}
+
+tabsEl.querySelectorAll("button").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    state = { view: b.dataset.view };
+    render();
+    window.scrollTo({top:0,behavior:"smooth"});
+  });
+});
+
+// ---------------- Storage-Check & Backup ----------------
+
+function storageWorks(){
+  try{
+    const testKey = "__athens_guide_test__";
+    localStorage.setItem(testKey, "1");
+    const ok = localStorage.getItem(testKey) === "1";
+    localStorage.removeItem(testKey);
+    return ok;
+  }catch(e){ return false; }
+}
+
+function updateStorageHint(){
+  const hintEl = document.getElementById("storage-hint");
+  if(!hintEl) return;
+  if(storageWorks()){
+    hintEl.textContent = "Änderungen werden lokal auf diesem Gerät gespeichert. Tipp: nutze trotzdem ab und zu „💾 Sichern\u201c als Backup-Datei, falls dein Browser den Speicher zurücksetzt.";
+    hintEl.classList.remove("warn");
+  } else {
+    hintEl.textContent = "⚠️ Dieser Browser speichert hier offenbar nichts dauerhaft. Nutze „💾 Sichern\u201c nach jeder Änderung und lade die Datei über „📂 Laden\u201c beim nächsten Öffnen wieder rein.";
+    hintEl.classList.add("warn");
+  }
+}
+
+function exportBackup(){
+  const payload = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    customEntries, customCategories, deletedIds, deletedCustomCats, deletedBuiltinCats,
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "athen-guide-backup.json";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url), 2000);
+}
+
+function importBackup(file){
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const data = JSON.parse(reader.result);
+      customEntries = Array.isArray(data.customEntries) ? data.customEntries : [];
+      customCategories = Array.isArray(data.customCategories) ? data.customCategories : [];
+      deletedIds = Array.isArray(data.deletedIds) ? data.deletedIds : [];
+      deletedCustomCats = Array.isArray(data.deletedCustomCats) ? data.deletedCustomCats : [];
+      deletedBuiltinCats = Array.isArray(data.deletedBuiltinCats) ? data.deletedBuiltinCats : [];
+      persist();
+      state = {view:"home"};
+      render();
+      alert("Backup geladen ✓");
+    }catch(e){
+      alert("Diese Datei konnte nicht gelesen werden. Ist es die richtige Backup-JSON-Datei?");
+    }
+  };
+  reader.readAsText(file);
+}
+
+document.getElementById("export-btn").addEventListener("click", exportBackup);
+document.getElementById("import-btn").addEventListener("click", ()=>{
+  document.getElementById("import-file").click();
+});
+document.getElementById("import-file").addEventListener("change", (e)=>{
+  const file = e.target.files[0];
+  if(file) importBackup(file);
+  e.target.value = "";
+});
+document.getElementById("reset-btn").addEventListener("click", ()=>{
+  if(confirm("Wirklich alles zurücksetzen? Eigene Einträge/Kategorien werden gelöscht und ausgeblendete Standard-Kategorien wieder eingeblendet.")){
+    customEntries = []; customCategories = []; deletedIds = []; deletedCustomCats = []; deletedBuiltinCats = [];
+    persist();
+    state = {view:"home"};
+    render();
+  }
+});
+
+document.getElementById("sync-setup-btn").addEventListener("click", openSyncSetupForm);
+
+updateStorageHint();
+render();
+initFirebaseSync();
+
+</script>
+</body>
+</html>
